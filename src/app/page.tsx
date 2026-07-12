@@ -10,11 +10,11 @@ export default function HomePage() {
     <>
       <Hero />
 
-      {/* Show real products & customers */}
-      <Gallery />
-
       {/* Shop immediately */}
       <Featured />
+      
+      {/* Show real products & customers */}
+      <Gallery />
 
       {/* Explain customization */}
       <HowItWorks />
