@@ -23,6 +23,9 @@ ${data.razorpayOrderId || "N/A"}
 Product:
 ${data.product}
 
+Quantity:
+${data.quantity || 1}
+
 Amount:
 ₹${data.amount}
 
