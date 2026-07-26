@@ -6,14 +6,15 @@ import { supabase } from "@/lib/supabase";
 
 export default function CheckoutPage() {
 
+const [quantity, setQuantity] = useState(1);
+
+const [processingOrder, setProcessingOrder] = useState(false);
 
 const searchParams = useSearchParams();
 
 const slug = searchParams.get("product");
 
-
 const [product,setProduct] = useState<any>(null);
-
 
 const [form,setForm] = useState({
 
@@ -220,11 +221,8 @@ return;
 
 
 
-const amount =
-
-product.discount_price ||
-
-product.price;
+const unitPrice = product.discount_price || product.price;
+const amount = unitPrice * quantity;
 
 
 
@@ -311,55 +309,32 @@ order_id:
 order.id,
 
 
+handler: async () => {
 
+  setProcessingOrder(true);
 
-handler:async()=>{
+  await fetch(
+    "/api/send-telegram",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        orderId: order.store_order_id,
+        razorpayOrderId: order.id,
+        product: product.name,
+        quantity,
+        amount,
+        customer: form,
+        photos: uploadedPhotos
+      })
+    }
+  );
 
-
-
-
-
-await fetch(
-
-"/api/send-telegram",
-
-{
-
-method:"POST",
-
-headers:{
-
-"Content-Type":"application/json"
-
-},
-
-
-body: JSON.stringify({
-
-  orderId: order.store_order_id,
-
-  razorpayOrderId: order.id,
-
-  product: product.name,
-
-  amount,
-
-  customer: form,
-
-  photos: uploadedPhotos
-
-})
+  window.location.href = `/thank-you?order=${order.store_order_id}`;
 
 }
-
-);
-
-window.location.href = `/thank-you?order=${order.store_order_id}`;
-
-
-
-}
-
 
 
 };
@@ -400,7 +375,27 @@ alert("Payment failed");
 
 
 
+if (processingOrder) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#faf7f2]">
+      <div className="rounded-3xl bg-white p-10 text-center shadow-lg">
+        <div className="mx-auto mb-6 h-12 w-12 animate-spin rounded-full border-4 border-[#2a1a12] border-t-transparent" />
 
+        <h2 className="text-2xl font-semibold">
+          Payment Successful 🎉
+        </h2>
+
+        <p className="mt-3 text-black/70">
+          Please wait while we generate your order ID...
+        </p>
+
+        <p className="mt-2 text-sm text-black/50">
+          Do not refresh or close this page.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 
 
@@ -500,9 +495,30 @@ lg:grid-cols-2
     </div>
 
     <div className="flex items-center justify-between">
-      <span className="text-black/60">Quantity</span>
-      <span>1</span>
-    </div>
+  <span className="text-black/60">Quantity</span>
+
+  <div className="flex items-center gap-3">
+    <button
+      type="button"
+      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+      className="h-9 w-9 rounded-full border"
+    >
+      -
+    </button>
+
+    <span className="w-8 text-center font-semibold">
+      {quantity}
+    </span>
+
+    <button
+      type="button"
+      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+      className="h-9 w-9 rounded-full border"
+    >
+      +
+    </button>
+  </div>
+</div>
 
     <div className="flex items-center justify-between">
       <span className="text-black/60">Delivery</span>
@@ -514,7 +530,7 @@ lg:grid-cols-2
     <div className="flex items-center justify-between">
       <span className="text-black/60">Price</span>
       <span>
-        ₹{product.discount_price || product.price}
+        ₹{(product.discount_price || product.price) * quantity}
       </span>
     </div>
 
@@ -526,9 +542,9 @@ lg:grid-cols-2
       Total
     </span>
 
-    <span className="text-3xl font-bold">
-      ₹{product.discount_price || product.price}
-    </span>
+<span className="text-3xl font-bold">
+  ₹{(product.discount_price || product.price) * quantity}
+</span>
 
   </div>
 
