@@ -78,6 +78,10 @@ export default async function ProductPage({ params }: Props) {
               Customize & Order
             </Link>
 
+            <h4 className="text-1.5xl font-medium text-[#2a1a12] mt-4 justify-center flex items-center">
+              Select Your Quantity & Personalization Options
+            </h4>
+
             <div className="mt-10 border-t border-[#e8dfd2] pt-8">
               <h2 className="text-2xl font-medium text-[#2a1a12]">
                 Product Description
