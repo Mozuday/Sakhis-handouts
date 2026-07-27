@@ -10,6 +10,8 @@ const [quantity, setQuantity] = useState(1);
 
 const [processingOrder, setProcessingOrder] = useState(false);
 
+const [loading, setLoading] = useState(false);
+
 const searchParams = useSearchParams();
 
 const slug = searchParams.get("product");
@@ -202,7 +204,7 @@ return urls;
 
 
 async function handleSubmit(){
-
+  setLoading(true);
 
 
 try{
@@ -341,7 +343,7 @@ handler: async () => {
 
 
 
-
+setLoading(false);
 
 
 
@@ -359,14 +361,10 @@ razorpay.open();
 
 
 
-catch(error){
-
-
-console.log(error);
-
-alert("Payment failed");
-
-
+catch (error) {
+  setLoading(false);
+  console.log(error);
+  alert("Payment failed");
 }
 
 
@@ -790,22 +788,11 @@ p-4
 
 
 <button
-
-onClick={handleSubmit}
-
-className="
-mt-6
-w-full
-rounded-full
-bg-[#2a1a12]
-py-4
-text-white
-"
-
+  onClick={handleSubmit}
+  disabled={loading}
+  className="mt-6 w-full rounded-full bg-[#2a1a12] py-4 text-white"
 >
-
-Continue To Payment
-
+  {loading ? "Loading..." : "Continue To Payment"}
 </button>
 
 
