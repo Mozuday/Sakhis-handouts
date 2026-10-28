@@ -53,7 +53,7 @@ export default function Hero() {
             {/* Mobile Stats */}
             <div className="mt-10 flex justify-between rounded-3xl bg-white p-6 shadow-lg lg:hidden">
               <div>
-                <p className="text-2xl font-bold">50+</p>
+                <p className="text-2xl font-bold">100+</p>
                 <p className="text-sm text-black/50">
                   Orders
                 </p>
@@ -142,7 +142,7 @@ export default function Hero() {
               </div>
 
               <p className="mt-1 text-sm text-black/50">
-                Loved by 50+ customers
+                Loved by 100+ customers
               </p>
             </div>
           </motion.div>
