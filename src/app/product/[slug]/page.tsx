@@ -71,12 +71,23 @@ export default async function ProductPage({ params }: Props) {
               )}
             </div>
 
+            <Link
+              href={`/checkout?product=${product.slug}`}
+              className="mt-10 inline-flex w-full items-center justify-center rounded-full bg-[#2a1a12] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#3a261a]"
+            >
+              Customize & Order
+            </Link>
+
+            <h4 className="text-1.5xl font-medium text-[#2a1a12] mt-4 justify-center flex items-center">
+              Select Your Quantity & Personalization Options
+            </h4>
+
             <div className="mt-10 border-t border-[#e8dfd2] pt-8">
               <h2 className="text-2xl font-medium text-[#2a1a12]">
                 Product Description
               </h2>
 
-              <p className="mt-4 text-lg leading-8 text-black/65">
+              <p className="mt-4 whitespace-pre-wrap text-lg leading-8 text-black/65">
                 {product.description}
               </p>
             </div>
@@ -108,13 +119,6 @@ export default async function ProductPage({ params }: Props) {
                 </div>
               </div>
             </div>
-
-            <Link
-              href={`/checkout?product=${product.slug}`}
-              className="mt-10 inline-flex w-full items-center justify-center rounded-full bg-[#2a1a12] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#3a261a]"
-            >
-              Customize & Order
-            </Link>
 
             <p className="mt-4 text-center text-sm text-black/45">
               Customize your product before placing your order.

@@ -6,14 +6,17 @@ import { supabase } from "@/lib/supabase";
 
 export default function CheckoutPage() {
 
+const [quantity, setQuantity] = useState(1);
+
+const [processingOrder, setProcessingOrder] = useState(false);
+
+const [loading, setLoading] = useState(false);
 
 const searchParams = useSearchParams();
 
 const slug = searchParams.get("product");
 
-
 const [product,setProduct] = useState<any>(null);
-
 
 const [form,setForm] = useState({
 
@@ -201,7 +204,7 @@ return urls;
 
 
 async function handleSubmit(){
-
+  setLoading(true);
 
 
 try{
@@ -220,11 +223,8 @@ return;
 
 
 
-const amount =
-
-product.discount_price ||
-
-product.price;
+const unitPrice = product.discount_price || product.price;
+const amount = unitPrice * quantity;
 
 
 
@@ -311,68 +311,39 @@ order_id:
 order.id,
 
 
+handler: async () => {
 
+  setProcessingOrder(true);
 
-handler:async()=>{
+  await fetch(
+    "/api/send-telegram",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        orderId: order.store_order_id,
+        razorpayOrderId: order.id,
+        product: product.name,
+        quantity,
+        amount,
+        customer: form,
+        photos: uploadedPhotos
+      })
+    }
+  );
 
-
-
-
-
-await fetch(
-
-"/api/send-telegram",
-
-{
-
-method:"POST",
-
-headers:{
-
-"Content-Type":"application/json"
-
-},
-
-
-body:JSON.stringify({
-
-
-product:product.name,
-
-
-amount,
-
-
-customer:form,
-
-
-photos:uploadedPhotos
-
-
-})
-
+  window.location.href = `/thank-you?order=${order.store_order_id}`;
 
 }
-
-);
-
-
-
-
-
-window.location.href="/thank-you";
-
-
-
-}
-
 
 
 };
 
 
 
-
+setLoading(false);
 
 
 
@@ -390,14 +361,10 @@ razorpay.open();
 
 
 
-catch(error){
-
-
-console.log(error);
-
-alert("Payment failed");
-
-
+catch (error) {
+  setLoading(false);
+  console.log(error);
+  alert("Payment failed");
 }
 
 
@@ -406,7 +373,27 @@ alert("Payment failed");
 
 
 
+if (processingOrder) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#faf7f2]">
+      <div className="rounded-3xl bg-white p-10 text-center shadow-lg">
+        <div className="mx-auto mb-6 h-12 w-12 animate-spin rounded-full border-4 border-[#2a1a12] border-t-transparent" />
 
+        <h2 className="text-2xl font-semibold">
+          Payment Successful 🎉
+        </h2>
+
+        <p className="mt-3 text-black/70">
+          Please wait while we generate your order ID...
+        </p>
+
+        <p className="mt-2 text-sm text-black/50">
+          Do not refresh or close this page.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 
 
@@ -476,42 +463,90 @@ lg:grid-cols-2
 
 
 
-<div className="
-rounded-[32px]
-bg-white
-p-8
-">
+<div className="rounded-[32px] bg-white p-8 shadow-sm">
 
+  <h2 className="text-3xl font-medium mb-8">
+    Order Summary
+  </h2>
 
-<h2 className="text-3xl">
+  {/* Product Image */}
+  {product.image && (
+    <img
+      src={product.image}
+      alt={product.name}
+      className="mb-6 h-64 w-full rounded-2xl object-cover"
+    />
+  )}
 
-{product.name}
+  {/* Product Name */}
+  <h3 className="text-2xl font-medium">
+    {product.name}
+  </h3>
 
-</h2>
+  <div className="mt-8 border-t border-b py-6 space-y-5">
 
+    <div className="flex items-center justify-between">
+      <span className="text-black/60">Product</span>
+      <span className="font-medium text-right">
+        {product.name}
+      </span>
+    </div>
 
+    <div className="flex items-center justify-between">
+  <span className="text-black/60">Quantity</span>
 
-<p className="mt-5 text-black/60">
+  <div className="flex items-center gap-3">
+    <button
+      type="button"
+      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+      className="h-9 w-9 rounded-full border"
+    >
+      -
+    </button>
 
-{product.description}
+    <span className="w-8 text-center font-semibold">
+      {quantity}
+    </span>
 
-</p>
-
-
-
-<p className="mt-8 text-3xl font-semibold">
-
-₹{product.discount_price || product.price}
-
-</p>
-
-
+    <button
+      type="button"
+      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+      className="h-9 w-9 rounded-full border"
+    >
+      +
+    </button>
+  </div>
 </div>
 
+    <div className="flex items-center justify-between">
+      <span className="text-black/60">Delivery</span>
+      <span className="font-medium text-green-600">
+        FREE
+      </span>
+    </div>
 
+    <div className="flex items-center justify-between">
+      <span className="text-black/60">Price</span>
+      <span>
+        ₹{(product.discount_price || product.price) * quantity}
+      </span>
+    </div>
 
+  </div>
 
+  <div className="mt-6 flex items-center justify-between">
 
+    <span className="text-2xl font-semibold">
+      Total
+    </span>
+
+<span className="text-3xl font-bold">
+  ₹{(product.discount_price || product.price) * quantity}
+</span>
+
+  </div>
+
+</div>
 
 
 
@@ -753,22 +788,11 @@ p-4
 
 
 <button
-
-onClick={handleSubmit}
-
-className="
-mt-6
-w-full
-rounded-full
-bg-[#2a1a12]
-py-4
-text-white
-"
-
+  onClick={handleSubmit}
+  disabled={loading}
+  className="mt-6 w-full rounded-full bg-[#2a1a12] py-4 text-white"
 >
-
-Continue To Payment
-
+  {loading ? "Loading..." : "Continue To Payment"}
 </button>
 
 

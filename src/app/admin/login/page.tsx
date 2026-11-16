@@ -8,6 +8,7 @@ export default function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const [loading, setLoading] = useState(false);
 
   async function login() {
@@ -29,38 +30,16 @@ export default function Login() {
     if (data.success) {
       router.replace("/admin");
     } else {
-      alert("Wrong password");
+      alert("Invalid email or password");
     }
 
     setLoading(false);
   }
 
   return (
-    <div
-      className="
-      min-h-screen
-      flex
-      items-center
-      justify-center
-      bg-[#faf7f2]
-      "
-    >
-      <div
-        className="
-        rounded-[32px]
-        bg-white
-        border
-        p-8
-        w-full
-        max-w-md
-        "
-      >
-        <h1
-          className="
-          text-3xl
-          mb-6
-          "
-        >
+    <div className="min-h-screen flex items-center justify-center bg-[#faf7f2]">
+      <div className="w-full max-w-md rounded-[32px] border bg-white p-8">
+        <h1 className="mb-6 text-3xl">
           Admin Login
         </h1>
 
@@ -69,13 +48,7 @@ export default function Login() {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="
-          w-full
-          border
-          rounded-xl
-          p-4
-          mb-4
-          "
+          className="mb-4 w-full rounded-xl border p-4"
         />
 
         <input
@@ -83,25 +56,13 @@ export default function Login() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="
-          w-full
-          border
-          rounded-xl
-          p-4
-          "
+          className="w-full rounded-xl border p-4"
         />
 
         <button
           onClick={login}
           disabled={loading}
-          className="
-          mt-5
-          w-full
-          rounded-full
-          bg-black
-          text-white
-          py-4
-          "
+          className="mt-5 w-full rounded-full bg-black py-4 text-white"
         >
           {loading ? "Checking..." : "Login"}
         </button>

@@ -53,7 +53,7 @@ export default function Hero() {
             {/* Mobile Stats */}
             <div className="mt-10 flex justify-between rounded-3xl bg-white p-6 shadow-lg lg:hidden">
               <div>
-                <p className="text-2xl font-bold">1200+</p>
+                <p className="text-2xl font-bold">100+</p>
                 <p className="text-sm text-black/50">
                   Orders
                 </p>
@@ -61,7 +61,7 @@ export default function Hero() {
 
               <div>
                 <p className="flex items-center gap-1 text-2xl font-bold">
-                  4.9
+                  4.5
                   <Star
                     className="fill-yellow-400 text-yellow-400"
                     size={18}
@@ -75,7 +75,7 @@ export default function Hero() {
 
               <div>
                 <p className="text-2xl font-bold">
-                  ₹499
+                  ₹249
                 </p>
 
                 <p className="text-sm text-black/50">
@@ -99,7 +99,7 @@ export default function Hero() {
             <div className="relative overflow-hidden rounded-[35px] bg-white p-4 shadow-2xl">
               <div className="relative h-[380px] w-[300px] overflow-hidden rounded-[28px] sm:h-[500px] sm:w-[400px]">
                 <Image
-                  src="/hero.jpeg"
+                  src="/hero.png"
                   alt="Gift"
                   fill
                   className="object-cover"
@@ -125,7 +125,7 @@ export default function Hero() {
               </p>
 
               <p className="mt-1 text-2xl font-bold">
-                ₹499
+                ₹249
               </p>
             </div>
 
@@ -137,12 +137,12 @@ export default function Hero() {
                 />
 
                 <span className="font-semibold">
-                  4.9/5
+                  4.5/5
                 </span>
               </div>
 
               <p className="mt-1 text-sm text-black/50">
-                Loved by 1200+ customers
+                Loved by 100+ customers
               </p>
             </div>
           </motion.div>
