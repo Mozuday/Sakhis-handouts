@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import AdminNavigation from "@/components/admin/admin-navigation";
+import SellerStatusActions from "@/components/admin/seller-status-actions";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -266,7 +267,12 @@ export default async function SellerDetailsPage({
               View and manage products associated with this seller.
             </p>
 
-            <div className="mt-5">
+            <SellerStatusActions
+              sellerId={seller.id}
+              status={seller.status as "pending" | "active" | "suspended"}
+            />
+
+            <div className="mt-6 border-t border-gray-100 pt-5">
               <Link
                 href="/admin/products"
                 className="inline-flex items-center justify-center rounded-lg bg-[#c79a4a] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b48738]"

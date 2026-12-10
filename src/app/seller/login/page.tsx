@@ -1,7 +1,6 @@
 ﻿
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -15,6 +14,8 @@ export default function SellerLoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const [showReset, setShowReset] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -40,6 +41,8 @@ export default function SellerLoginPage() {
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (loading) return;
 
     setError("");
     setNotice("");
@@ -69,7 +72,11 @@ export default function SellerLoginPage() {
     }
   }
 
-  async function handlePasswordReset() {
+  async function handlePasswordReset(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
     const normalizedEmail = email.trim().toLowerCase();
 
     setError("");
@@ -79,6 +86,8 @@ export default function SellerLoginPage() {
       setError("Enter your registered email address first.");
       return;
     }
+
+    if (resetLoading) return;
 
     setResetLoading(true);
 
@@ -113,123 +122,132 @@ export default function SellerLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#faf9f6] px-6 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <Link
-            href="/"
-            className="text-2xl font-semibold tracking-wide text-gray-900"
-          >
-            Sakhi's Handouts
-          </Link>
+    <div className="min-h-screen flex items-center justify-center bg-[#faf7f2] px-4">
+      <div className="w-full max-w-md rounded-[32px] border bg-white p-8">
+        <h1 className="mb-2 text-3xl">
+          {showReset ? "Seller Password Recovery" : "Seller Login"}
+        </h1>
 
-          <p className="mt-3 text-xs uppercase tracking-[0.3em] text-[#c79a4a]">
-            Seller Portal
-          </p>
-        </div>
+        <p className="mb-6 text-sm text-gray-500">
+          {showReset
+            ? "Enter your registered seller email address to receive a password recovery link."
+            : "Sign in using your registered seller account."}
+        </p>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-7 shadow-sm sm:p-9">
-          <h1 className="text-2xl font-medium text-gray-900">
-            Welcome Back
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Sign in to manage your products and inventory.
-          </p>
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-            >
-              {error}
-            </div>
-          )}
-
-          {notice && (
-            <div
-              role="status"
-              className="mt-5 rounded-lg bg-green-50 p-3 text-sm text-green-700"
-            >
-              {notice}
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="mt-8 space-y-5">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Email Address
+        {!showReset ? (
+          <>
+            <form onSubmit={handleLogin}>
+              <label className="mb-2 block text-sm font-medium">
+                Email
               </label>
 
               <input
-                id="email"
-                name="email"
                 type="email"
-                autoComplete="email"
-                required
+                placeholder="Email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Enter your registered email"
-                className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                required
+                className="mb-4 w-full rounded-xl border p-4"
               />
-            </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Password
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handlePasswordReset}
-                  disabled={resetLoading || loading}
-                  className="text-xs font-medium text-[#b88a3d] hover:underline disabled:opacity-50"
-                >
-                  {resetLoading ? "Sending..." : "Forgot Password?"}
-                </button>
-              </div>
+              <label className="mb-2 block text-sm font-medium">
+                Password
+              </label>
 
               <input
-                id="password"
-                name="password"
                 type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
+                className="w-full rounded-xl border p-4"
               />
-            </div>
+
+              {error && (
+                <p className="mt-4 text-sm text-red-600" role="alert">
+                  {error}
+                </p>
+              )}
+
+              {notice && (
+                <p className="mt-4 text-sm text-green-700" role="status">
+                  {notice}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-5 w-full rounded-full bg-black py-4 text-white disabled:opacity-50"
+              >
+                {loading ? "Checking..." : "Login"}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowReset(true);
+                setError("");
+                setNotice("");
+              }}
+              className="mt-5 w-full text-center text-sm text-gray-600 underline"
+            >
+              Forgot password?
+            </button>
+          </>
+        ) : (
+          <form onSubmit={handlePasswordReset}>
+            <label className="mb-2 block text-sm font-medium">
+              Email
+            </label>
+
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+              className="mb-4 w-full rounded-xl border p-4"
+            />
+
+            {notice && (
+              <p className="mb-4 text-sm text-green-700" role="status">
+                {notice}
+              </p>
+            )}
+
+            {error && (
+              <p className="mb-4 text-sm text-red-600" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
-              disabled={loading || resetLoading}
-              className="w-full rounded-lg bg-[#c79a4a] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#b88a3d] disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={resetLoading || !email.trim()}
+              className="w-full rounded-full bg-black py-4 text-white disabled:opacity-50"
             >
-              {loading ? "Signing in..." : "Login"}
+              {resetLoading ? "Sending..." : "Send Recovery Link"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowReset(false);
+                setError("");
+                setNotice("");
+              }}
+              className="mt-4 w-full text-center text-sm text-gray-600 underline"
+            >
+              Back to Login
             </button>
           </form>
-
-          <p className="mt-6 text-center text-xs leading-5 text-gray-400">
-            Seller accounts are created by the platform administrator.
-            Public seller registration is not available.
-          </p>
-        </div>
-
-        <p className="mt-6 text-center text-sm text-gray-500">
-          <Link href="/" className="hover:text-gray-900">
-            ← Return to Store
-          </Link>
-        </p>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
