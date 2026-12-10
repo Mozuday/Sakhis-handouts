@@ -1,12 +1,14 @@
 import ProductForm from "@/components/admin/product-form";
 import ProductList from "@/components/admin/product-list";
-import LogoutButton from "@/components/admin/logout-button";
+import AdminNavigation from "@/components/admin/admin-navigation";
 
 export default function AdminPage(){
 
 return (
 
 <main className="px-6 py-20">
+
+    <AdminNavigation />
 
 <div className="mx-auto max-w-7xl">
 
@@ -54,8 +56,6 @@ lg:grid-cols-3
 <ProductList />
 
 </div>
-
-<LogoutButton />
 
 </div>
 
