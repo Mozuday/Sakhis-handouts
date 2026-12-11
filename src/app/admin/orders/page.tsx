@@ -1,38 +1,26 @@
 
-import Link from "next/link";
 import OrderList from "@/components/admin/order-list";
-import AdminNavigation from "@/components/admin/admin-navigation";
 
 export default function AdminOrdersPage() {
   return (
-    <main className="min-h-screen bg-[#faf9f6] px-6 py-16">
+    <section className="min-h-screen bg-[#faf7f2] px-4 py-10 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
       <div className="mx-auto max-w-7xl">
-        <AdminNavigation />
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="mb-3 text-sm uppercase tracking-[0.3em] text-[#c79a4a]">
-              Administration
-            </p>
+        <div className="mb-10 sm:mb-12">
+          <p className="mb-3 text-sm font-medium uppercase tracking-[0.3em] text-[#c79a4a]">
+            Administration
+          </p>
 
-            <h1 className="text-4xl font-medium text-gray-900">
-              Order Management
-            </h1>
+          <h1 className="text-3xl font-medium tracking-tight text-[#2a1a12] sm:text-4xl lg:text-5xl">
+            Order Management
+          </h1>
 
-            <p className="mt-3 text-gray-500">
-              Monitor customer orders, payments and fulfilment.
-            </p>
-          </div>
-
-          <Link
-            href="/admin"
-            className="text-sm font-medium text-gray-600 hover:text-gray-900"
-          >
-            ← Back to Dashboard
-          </Link>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-500 sm:text-base">
+            Monitor customer orders, payments and fulfilment from one place.
+          </p>
         </div>
 
         <OrderList />
       </div>
-    </main>
+    </section>
   );
 }

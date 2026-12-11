@@ -1,12 +1,10 @@
 ﻿
 import Link from "next/link";
-import AdminNavigation from "@/components/admin/admin-navigation";
 import AddSellerForm from "@/components/admin/add-seller-form";
 
 export default function NewSellerPage() {
   return (
     <main className="min-h-screen bg-[#faf9f6] px-6 py-16">
-      <AdminNavigation />
 
       <div className="mx-auto max-w-3xl">
         <Link

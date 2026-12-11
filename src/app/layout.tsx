@@ -1,10 +1,9 @@
+
 import type { Metadata } from "next";
 import Script from "next/script";
 
 import "./globals.css";
-
-import Navbar from "@/components/layout/navbar";
-import Footer from "@/components/layout/footer";
+import SiteChrome from "@/components/layout/site-chrome";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.sakhis-handouts.in"),
@@ -28,16 +27,9 @@ export const metadata: Metadata = {
     "customized gifts India",
   ],
 
-  authors: [
-    {
-      name: "Sakhi's Handouts",
-    },
-  ],
-
+  authors: [{ name: "Sakhi's Handouts" }],
   creator: "Sakhi's Handouts",
-
   publisher: "Sakhi's Handouts",
-
   category: "Shopping",
 
   robots: {
@@ -64,7 +56,6 @@ export const metadata: Metadata = {
     title: "Sakhi's Handouts | Personalized Handmade Gifts",
     description:
       "Personalized handmade gifts, custom frames, handcrafted keepsakes and more.",
-
     images: [
       {
         url: "/icon.png",
@@ -78,9 +69,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Sakhi's Handouts",
-    description:
-      "Personalized handmade gifts and custom creations.",
-
+    description: "Personalized handmade gifts and custom creations.",
     images: ["/icon.png"],
   },
 
@@ -104,11 +93,7 @@ export default function RootLayout({
           strategy="beforeInteractive"
         />
 
-        <Navbar />
-
-        {children}
-
-        <Footer />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );

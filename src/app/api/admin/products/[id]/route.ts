@@ -9,12 +9,14 @@ const updateSchema = z
   .object({
     active: z.boolean().optional(),
     starred: z.boolean().optional(),
+    availability: z.enum(["available", "sold_out"]).optional(),
   })
   .strict()
   .refine(
     (value) =>
       value.active !== undefined ||
-      value.starred !== undefined,
+      value.starred !== undefined ||
+      value.availability !== undefined,
     { message: "At least one update field is required." }
   );
 
@@ -51,7 +53,11 @@ export async function PATCH(
 
     if (!validation.success) {
       return NextResponse.json(
-        { success: false, message: "Invalid product update." },
+        {
+          success: false,
+          message: "Invalid product update.",
+          errors: validation.error.flatten(),
+        },
         { status: 400 }
       );
     }
@@ -94,7 +100,10 @@ export async function PATCH(
           console.error(countError);
 
           return NextResponse.json(
-            { success: false, message: "Unable to check featured products." },
+            {
+              success: false,
+              message: "Unable to check featured products.",
+            },
             { status: 500 }
           );
         }

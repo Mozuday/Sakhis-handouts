@@ -109,6 +109,36 @@ export async function POST(request: NextRequest) {
     const product = validation.data;
     const supabase = createAdminClient();
 
+    // Find the active platform seller instead of assuming its ID.
+    const { data: platformSeller, error: sellerError } = await supabase
+      .from("sellers")
+      .select("id")
+      .eq("is_platform", true)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (sellerError) {
+      console.error("Platform seller lookup error:", sellerError);
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Unable to verify platform ownership.",
+        },
+        { status: 500 }
+      );
+    }
+
+    if (!platformSeller) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "No active platform seller account was found.",
+        },
+        { status: 500 }
+      );
+    }
+
     const { data, error } = await supabase
       .from("products")
       .insert({
@@ -121,6 +151,8 @@ export async function POST(request: NextRequest) {
         description: product.description,
         active: true,
         starred: false,
+        availability: "available",
+        seller_id: platformSeller.id,
       })
       .select("*")
       .single();

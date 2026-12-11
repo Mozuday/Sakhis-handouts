@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,24 +13,35 @@ type Props = {
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
 
-  const { data: product } = await supabase
+  const { data: product, error } = await supabase
     .from("products")
     .select("*")
     .eq("slug", slug)
+    .eq("active", true)
     .single();
 
-  if (!product) {
+  if (error || !product) {
     notFound();
   }
 
-  const finalPrice = product.discount_price || product.price;
-  const hasDiscount = !!product.discount_price;
-  const savings = hasDiscount ? product.price - product.discount_price : 0;
+  const isSoldOut = product.availability === "sold_out";
+
+  const hasDiscount =
+    product.discount_price != null && product.discount_price > 0;
+
+  const finalPrice = hasDiscount
+    ? product.discount_price
+    : product.price;
+
+  const savings = hasDiscount
+    ? product.price - product.discount_price
+    : 0;
 
   return (
     <main className="bg-[#faf8f5]">
       <section className="mx-auto max-w-7xl px-6 py-16 lg:py-24">
         <div className="grid items-start gap-16 lg:grid-cols-2">
+
           {/* Product Image */}
           <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-sm">
             <div className="relative aspect-square">
@@ -38,13 +50,24 @@ export default async function ProductPage({ params }: Props) {
                 alt={product.name}
                 fill
                 priority
-                className="object-cover transition duration-500 hover:scale-105"
+                className={`object-cover transition duration-500 ${
+                  isSoldOut ? "grayscale-[35%]" : "hover:scale-105"
+                }`}
               />
+
+              {isSoldOut && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                  <span className="rounded-full bg-[#2a1a12] px-8 py-4 text-lg font-semibold uppercase tracking-widest text-white shadow-lg">
+                    Sold Out
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Product Details */}
           <div className="lg:sticky lg:top-24">
+
             <span className="inline-flex rounded-full bg-[#f5ede3] px-4 py-2 text-xs font-medium uppercase tracking-[0.25em] text-[#b88a44]">
               {product.category}
             </span>
@@ -53,6 +76,22 @@ export default async function ProductPage({ params }: Props) {
               {product.name}
             </h1>
 
+            {/* Availability */}
+            <div className="mt-5">
+              {isSoldOut ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">
+                  <span className="h-2 w-2 rounded-full bg-red-600" />
+                  Currently Sold Out
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700">
+                  <span className="h-2 w-2 rounded-full bg-green-600" />
+                  Available
+                </span>
+              )}
+            </div>
+
+            {/* Price */}
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <span className="text-4xl font-semibold text-[#2a1a12]">
                 ₹{finalPrice}
@@ -71,17 +110,41 @@ export default async function ProductPage({ params }: Props) {
               )}
             </div>
 
-            <Link
-              href={`/checkout?product=${product.slug}`}
-              className="mt-10 inline-flex w-full items-center justify-center rounded-full bg-[#2a1a12] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#3a261a]"
-            >
-              Customize & Order
-            </Link>
+            {/* Purchase Action */}
+            {isSoldOut ? (
+              <div className="mt-10 rounded-2xl border border-red-100 bg-red-50 p-6">
+                <h3 className="text-lg font-semibold text-red-800">
+                  This product is currently unavailable.
+                </h3>
 
-            <h4 className="text-1.5xl font-medium text-[#2a1a12] mt-4 justify-center flex items-center">
-              Select Your Quantity & Personalization Options
-            </h4>
+                <p className="mt-2 text-sm leading-6 text-red-700">
+                  We're sorry, this product is sold out at the moment.
+                  You can explore our other handcrafted products.
+                </p>
 
+                <Link
+                  href="/shop"
+                  className="mt-5 inline-flex items-center justify-center rounded-full bg-[#2a1a12] px-7 py-3 font-medium text-white transition hover:bg-[#3a261a]"
+                >
+                  Explore Other Products
+                </Link>
+              </div>
+            ) : (
+              <>
+                <Link
+                  href={`/checkout?product=${encodeURIComponent(product.slug)}`}
+                  className="mt-10 inline-flex w-full items-center justify-center rounded-full bg-[#2a1a12] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#3a261a]"
+                >
+                  Customize & Order
+                </Link>
+
+                <h4 className="mt-4 flex items-center justify-center text-center text-lg font-medium text-[#2a1a12]">
+                  Select Your Quantity & Personalization Options
+                </h4>
+              </>
+            )}
+
+            {/* Description */}
             <div className="mt-10 border-t border-[#e8dfd2] pt-8">
               <h2 className="text-2xl font-medium text-[#2a1a12]">
                 Product Description
@@ -92,6 +155,7 @@ export default async function ProductPage({ params }: Props) {
               </p>
             </div>
 
+            {/* Benefits */}
             <div className="mt-10 rounded-3xl border border-[#e8dfd2] bg-white p-6">
               <h3 className="text-lg font-semibold text-[#2a1a12]">
                 Why You'll Love It
@@ -121,7 +185,9 @@ export default async function ProductPage({ params }: Props) {
             </div>
 
             <p className="mt-4 text-center text-sm text-black/45">
-              Customize your product before placing your order.
+              {isSoldOut
+                ? "Thank you for your interest in this product."
+                : "Customize your product before placing your order."}
             </p>
           </div>
         </div>

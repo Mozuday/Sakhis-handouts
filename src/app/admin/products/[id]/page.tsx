@@ -1,7 +1,6 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AdminNavigation from "@/components/admin/admin-navigation";
 
 const sampleProducts = {
   "product-001": {
@@ -57,7 +56,6 @@ export default async function AdminProductReviewPage({
 
   return (
     <main className="min-h-screen bg-[#faf9f6] px-6 py-16">
-      <AdminNavigation />
       <div className="mx-auto max-w-5xl">
 
         <Link
