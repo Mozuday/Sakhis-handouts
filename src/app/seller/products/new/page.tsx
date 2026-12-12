@@ -1,8 +1,7 @@
 ﻿
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent } from "react";
-import Link from "next/link";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import SellerShell from "@/components/seller/seller-shell";
 
@@ -17,28 +16,44 @@ const categories = [
 ];
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const MAX_IMAGES = 10;
 
 export default function NewSellerProductPage() {
   const router = useRouter();
 
-  const [images, setImages] = useState<File[]>([]);
+  const [form, setForm] = useState({
+    name: "",
+    sellerPrice: "",
+    stock: "",
+    category: "",
+    description: "",
+    availability: "available",
+    sku: "",
+  });
+
+  const [image, setImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleChange(
+    event: ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) {
+    const { name, value } = event.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  }
+
+  function handleImage(event: ChangeEvent<HTMLInputElement>) {
     setError("");
-    setSuccess("");
 
-    const selectedFiles = Array.from(event.target.files ?? []);
+    const file = event.target.files?.[0];
 
-    if (selectedFiles.length > MAX_IMAGES) {
-      setError(`You can upload a maximum of ${MAX_IMAGES} images.`);
-      event.target.value = "";
-      setImages([]);
-      return;
-    }
+    if (!file) return;
 
     const allowedTypes = [
       "image/jpeg",
@@ -46,31 +61,35 @@ export default function NewSellerProductPage() {
       "image/webp",
     ];
 
-    for (const file of selectedFiles) {
-      if (!allowedTypes.includes(file.type)) {
-        setError("Only JPG, PNG and WebP images are allowed.");
-        event.target.value = "";
-        setImages([]);
-        return;
-      }
-
-      if (file.size > MAX_FILE_SIZE) {
-        setError(`${file.name} exceeds the 5 MB image limit.`);
-        event.target.value = "";
-        setImages([]);
-        return;
-      }
+    if (!allowedTypes.includes(file.type)) {
+      setError("Only JPG, PNG and WebP images are allowed.");
+      event.target.value = "";
+      return;
     }
 
-    setImages(selectedFiles);
+    if (file.size > MAX_FILE_SIZE) {
+      setError("Image must be smaller than 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setImage(file);
+
+    // Allow selecting the same file again.
+    event.target.value = "";
   }
 
   async function uploadImage(file: File): Promise<string> {
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET;
+    const cloudName =
+      process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+
+    const uploadPreset =
+      process.env.NEXT_PUBLIC_CLOUDINARY_PRESET;
 
     if (!cloudName || !uploadPreset) {
-      throw new Error("Image upload configuration is missing.");
+      throw new Error(
+        "Image upload configuration is missing."
+      );
     }
 
     const formData = new FormData();
@@ -89,114 +108,118 @@ export default function NewSellerProductPage() {
 
     if (!response.ok || !result.secure_url) {
       throw new Error(
-        result.error?.message || "Image upload failed. Please try again."
+        result.error?.message ||
+          "Image upload failed. Please try again."
       );
     }
 
     return result.secure_url as string;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
-
     setError("");
-    setSuccess("");
 
-    const form = event.currentTarget;
-    const formData = new FormData(form);
+    if (uploading || submitting) return;
 
-    const name = String(formData.get("name") ?? "").trim();
-    const category = String(formData.get("category") ?? "");
-    const sku = String(formData.get("sku") ?? "").trim();
-    const description = String(
-      formData.get("description") ?? ""
-    ).trim();
+    const name = form.name.trim();
+    const description = form.description.trim();
+    const sellerPrice = Number(form.sellerPrice);
+    const stock = Number(form.stock);
 
-    const sellerPrice = Number(formData.get("sellerPrice"));
-    const stock = Number(formData.get("stock"));
-    const availability = String(
-      formData.get("availability") ?? "available"
-    );
-
-    if (!name || name.length < 2) {
-      setError("Product name must contain at least 2 characters.");
+    if (name.length < 2 || name.length > 150) {
+      setError("Product name must contain 2–150 characters.");
       return;
     }
 
-    if (!categories.includes(category)) {
-      setError("Please select a valid product category.");
+    if (!categories.includes(form.category)) {
+      setError("Please select a valid category.");
       return;
     }
 
-    if (description.length < 10) {
-      setError("Description must contain at least 10 characters.");
+    if (form.sku.trim().length > 100) {
+      setError("SKU cannot exceed 100 characters.");
       return;
     }
 
-    if (!Number.isSafeInteger(sellerPrice) || sellerPrice <= 0) {
-      setError("Enter a valid whole-number selling price.");
+    if (
+      description.length < 10 ||
+      description.length > 5000
+    ) {
+      setError("Description must contain 10–5000 characters.");
       return;
     }
 
-    if (!Number.isSafeInteger(stock) || stock < 0) {
-      setError("Enter a valid stock quantity.");
+    if (
+      !Number.isSafeInteger(sellerPrice) ||
+      sellerPrice <= 0 ||
+      sellerPrice > 10000000
+    ) {
+      setError("Please enter a valid whole-number price.");
       return;
     }
 
-    if (!images.length) {
-      setError("Please select at least one product image.");
+    if (
+      !Number.isSafeInteger(stock) ||
+      stock < 0 ||
+      stock > 1000000
+    ) {
+      setError("Please enter a valid stock quantity.");
       return;
     }
 
-    if (!["available", "sold_out"].includes(availability)) {
-      setError("Please select a valid availability option.");
+    if (!image) {
+      setError("Please upload a product image.");
+      return;
+    }
+
+    if (
+      !["available", "sold_out"].includes(
+        form.availability
+      )
+    ) {
+      setError("Please select a valid availability.");
       return;
     }
 
     try {
       setUploading(true);
 
-      // Upload all selected images to Cloudinary.
-      const uploadedImages = await Promise.all(
-        images.map((image) => uploadImage(image))
-      );
+      const imageUrl = await uploadImage(image);
 
-      // First image is the primary storefront image.
-      const payload = {
-        name,
-        category,
-        sku,
-        description,
-        image: uploadedImages[0],
-        images: uploadedImages,
-        seller_price: sellerPrice,
-        stock,
-        availability,
-      };
+      setUploading(false);
+      setSubmitting(true);
 
       const response = await fetch("/api/seller/products", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          name,
+          category: form.category,
+          sku: form.sku.trim(),
+          description,
+          image: imageUrl,
+          images: [imageUrl],
+          seller_price: sellerPrice,
+          stock,
+          availability: form.availability,
+        }),
       });
 
       const result = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !result.success) {
         throw new Error(
-          result.message || "Unable to submit your product."
+          result.message || "Failed to submit product."
         );
       }
 
-      setSuccess("Product submitted successfully for administrator review.");
-
-      form.reset();
-      setImages([]);
-
-      router.refresh();
       router.push("/seller/products");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
@@ -205,278 +228,163 @@ export default function NewSellerProductPage() {
       );
     } finally {
       setUploading(false);
+      setSubmitting(false);
     }
   }
 
+  const busy = uploading || submitting;
+
   return (
     <SellerShell
-      title="Add New Product"
-      description="Submit a product for administrator review and approval."
+      title="Product Management"
+      description="Add a product and submit it for administrator approval."
     >
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <section className="rounded-xl border border-gray-200 bg-white p-6 sm:p-8">
-          <h2 className="mb-6 text-lg font-medium text-gray-900">
-            Basic Information
-          </h2>
+      <div className="rounded-[32px] border border-[#e8dfd2] bg-white p-6 sm:p-8">
+        <h2 className="mb-6 text-2xl font-medium text-[#2a1a12]">
+          Add Product
+        </h2>
 
-          <div className="space-y-5">
-            <Field
-              label="Product Name"
-              name="name"
-              placeholder="Enter product name"
-              required
-              maxLength={150}
-            />
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            required
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            placeholder="Product Name"
+            maxLength={150}
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          />
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="category"
-                  className="mb-2 block text-sm font-medium text-gray-700"
-                >
-                  Category
-                </label>
+          <input
+            required
+            type="number"
+            min="1"
+            max="10000000"
+            step="1"
+            name="sellerPrice"
+            value={form.sellerPrice}
+            onChange={handleChange}
+            placeholder="Your Selling Price (₹)"
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          />
 
-                <select
-                  id="category"
-                  name="category"
-                  required
-                  defaultValue=""
-                  className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
-                >
-                  <option value="" disabled>
-                    Select category
-                  </option>
+          <input
+            required
+            type="number"
+            min="0"
+            max="1000000"
+            step="1"
+            name="stock"
+            value={form.stock}
+            onChange={handleChange}
+            placeholder="Available Quantity"
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          />
 
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <Field
-                label="SKU / Product Code"
-                name="sku"
-                placeholder="Optional product code"
-                maxLength={100}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="description"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Product Description
-              </label>
-
-              <textarea
-                id="description"
-                name="description"
-                rows={5}
-                required
-                minLength={10}
-                maxLength={5000}
-                placeholder="Describe the product, materials, size and other important details..."
-                className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-gray-200 bg-white p-6 sm:p-8">
-          <h2 className="mb-2 text-lg font-medium text-gray-900">
-            Product Images
-          </h2>
-
-          <p className="mb-5 text-sm text-gray-500">
-            Upload up to 10 clear product photos. The first image will be
-            used as the primary product image.
-          </p>
-
-          <label
-            htmlFor="images"
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-6 py-12 text-center transition hover:border-[#c79a4a]"
+          <select
+            required
+            name="category"
+            value={form.category}
+            onChange={handleChange}
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 bg-white p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
           >
-            <span className="text-sm font-medium text-gray-700">
-              Click to select product images
+            <option value="">Select Category</option>
+
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+
+          <input
+            name="sku"
+            value={form.sku}
+            onChange={handleChange}
+            placeholder="SKU / Product Code (Optional)"
+            maxLength={100}
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          />
+
+          <select
+            name="availability"
+            value={form.availability}
+            onChange={handleChange}
+            disabled={busy}
+            className="w-full rounded-2xl border border-gray-300 bg-white p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          >
+            <option value="available">Available</option>
+            <option value="sold_out">Sold Out</option>
+          </select>
+
+          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-gray-400 p-6 text-center transition hover:border-[#c79a4a] hover:bg-[#faf7f2]">
+            <span className="text-base text-gray-700">
+              {uploading
+                ? "Uploading image..."
+                : image
+                  ? `Image Selected: ${image.name}`
+                  : "Upload Product Image"}
             </span>
 
-            <span className="mt-2 text-xs text-gray-400">
-              JPG, PNG or WebP · Maximum 5 MB per image
+            <span className="mt-2 block text-xs text-gray-400">
+              JPG, PNG or WebP · Maximum 5 MB
             </span>
 
             <input
-              id="images"
-              name="images"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              multiple
-              required
-              onChange={handleImageChange}
-              className="mt-5 max-w-full text-sm text-gray-500"
+              onChange={handleImage}
+              disabled={busy}
+              className="hidden"
             />
           </label>
 
-          {images.length > 0 && (
-            <div className="mt-4 rounded-lg bg-gray-50 p-4">
-              <p className="mb-2 text-sm font-medium text-gray-700">
-                {images.length} image{images.length === 1 ? "" : "s"} selected
-              </p>
+          <textarea
+            required
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+            rows={5}
+            minLength={10}
+            maxLength={5000}
+            placeholder="Description"
+            disabled={busy}
+            className="w-full resize-y rounded-2xl border border-gray-300 p-4 text-base outline-none transition focus:border-[#c79a4a] disabled:bg-gray-50"
+          />
 
-              <ul className="space-y-1">
-                {images.map((image, index) => (
-                  <li
-                    key={`${image.name}-${index}`}
-                    className="truncate text-xs text-gray-500"
-                  >
-                    {index === 0 ? "Primary: " : ""}
-                    {image.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-xl border border-gray-200 bg-white p-6 sm:p-8">
-          <h2 className="mb-6 text-lg font-medium text-gray-900">
-            Pricing and Inventory
-          </h2>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
-              label="Your Selling Price (₹)"
-              name="sellerPrice"
-              type="number"
-              placeholder="Enter price"
-              required
-              min="1"
-              step="1"
-            />
-
-            <Field
-              label="Available Quantity"
-              name="stock"
-              type="number"
-              placeholder="0"
-              required
-              min="0"
-              step="1"
-            />
-          </div>
-
-          <div className="mt-5">
-            <label
-              htmlFor="availability"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Availability
-            </label>
-
-            <select
-              id="availability"
-              name="availability"
-              defaultValue="available"
-              className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
-            >
-              <option value="available">Available</option>
-              <option value="sold_out">Sold Out</option>
-            </select>
-          </div>
-
-          <p className="mt-4 text-xs leading-5 text-gray-500">
-            The price you enter is your submitted seller price. The
-            administrator controls the final customer-facing price.
-          </p>
-        </section>
-
-        <section className="rounded-xl border border-gray-200 bg-white p-6 sm:p-8">
-          <h2 className="mb-3 text-lg font-medium text-gray-900">
-            Submission
-          </h2>
-
-          <p className="text-sm leading-6 text-gray-500">
-            Once submitted, your product will be sent for administrator
-            review. It will not appear in the public storefront until
-            approved and published.
+          <p className="rounded-2xl bg-[#faf7f2] p-4 text-sm leading-6 text-gray-600">
+            Your product will be reviewed by the administrator.
+            The final selling price will be decided before it
+            appears in the public store.
           </p>
 
           {error && (
-            <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4">
-              <p className="text-sm text-red-700">{error}</p>
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
+              {error}
             </div>
           )}
 
-          {success && (
-            <div className="mt-5 rounded-lg border border-green-200 bg-green-50 p-4">
-              <p className="text-sm text-green-700">{success}</p>
-            </div>
-          )}
-
-          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Link
-              href="/seller/products"
-              className="rounded-lg border border-gray-200 px-6 py-3 text-center text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </Link>
-
-            <button
-              type="submit"
-              disabled={uploading}
-              className="rounded-lg bg-[#c79a4a] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#ad8138] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {uploading ? "Uploading & Submitting..." : "Submit for Review"}
-            </button>
-          </div>
-        </section>
-      </form>
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-full bg-[#2a1a12] py-4 text-base font-medium text-white transition hover:bg-[#493124] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {uploading
+              ? "Uploading image..."
+              : submitting
+                ? "Submitting product..."
+                : "Submit Product"}
+          </button>
+        </form>
+      </div>
     </SellerShell>
-  );
-}
-
-function Field({
-  label,
-  name,
-  placeholder,
-  type = "text",
-  required = false,
-  maxLength,
-  min,
-  step,
-}: {
-  label: string;
-  name: string;
-  placeholder: string;
-  type?: string;
-  required?: boolean;
-  maxLength?: number;
-  min?: string;
-  step?: string;
-}) {
-  return (
-    <div>
-      <label
-        htmlFor={name}
-        className="mb-2 block text-sm font-medium text-gray-700"
-      >
-        {label}
-      </label>
-
-      <input
-        id={name}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        required={required}
-        maxLength={maxLength}
-        min={min}
-        step={step}
-        className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#c79a4a]"
-      />
-    </div>
   );
 }

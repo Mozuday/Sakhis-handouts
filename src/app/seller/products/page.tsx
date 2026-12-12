@@ -24,6 +24,8 @@ interface SellerProduct {
   availability: Availability;
   review_status: ReviewStatus;
   review_feedback: string | null;
+  approved_price: number | null;
+  approved_discount_price: number | null;
   submitted_at: string;
   product_id: number | null;
 }
@@ -46,6 +48,11 @@ const reviewLabels: Record<ReviewStatus, string> = {
   changes_requested: "Changes Requested",
   rejected: "Rejected",
 };
+
+function formatMoney(value: number | null) {
+  if (value === null) return "Not set";
+  return `₹${Number(value).toLocaleString("en-IN")}`;
+}
 
 export default function SellerProductsPage() {
   const [products, setProducts] = useState<SellerProduct[]>([]);
@@ -73,10 +80,7 @@ export default function SellerProductsPage() {
           throw new Error(result.message || "Unable to load your products.");
         }
 
-        setProducts(
-          Array.isArray(result.products) ? result.products : []
-        );
-
+        setProducts(Array.isArray(result.products) ? result.products : []);
         setLiveProducts(
           Array.isArray(result.liveProducts) ? result.liveProducts : []
         );
@@ -89,13 +93,11 @@ export default function SellerProductsPage() {
             : "Something went wrong while loading products."
         );
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
-    loadProducts();
+    void loadProducts();
 
     return () => controller.abort();
   }, []);
@@ -106,13 +108,11 @@ export default function SellerProductsPage() {
       description="View your submitted products, approval status and live marketplace inventory."
     >
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm text-gray-500">
-            {loading
-              ? "Loading products..."
-              : `${products.length} submission${products.length === 1 ? "" : "s"} · ${liveProducts.length} live product${liveProducts.length === 1 ? "" : "s"}`}
-          </p>
-        </div>
+        <p className="text-sm text-gray-500">
+          {loading
+            ? "Loading products..."
+            : `${products.length} submission${products.length === 1 ? "" : "s"} · ${liveProducts.length} live product${liveProducts.length === 1 ? "" : "s"}`}
+        </p>
 
         <Link
           href="/seller/products/new"
@@ -145,7 +145,6 @@ export default function SellerProductsPage() {
         </div>
       ) : (
         <>
-          {/* Live marketplace products */}
           <section className="mb-8 overflow-hidden rounded-xl border border-gray-200 bg-white">
             <div className="border-b border-gray-100 p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
@@ -154,7 +153,7 @@ export default function SellerProductsPage() {
                     Live Marketplace Products
                   </h2>
                   <p className="mt-1 text-sm text-gray-500">
-                    Products approved and added to the public marketplace.
+                    Products approved and published in the public marketplace.
                   </p>
                 </div>
 
@@ -170,8 +169,7 @@ export default function SellerProductsPage() {
                   No live products yet
                 </h3>
                 <p className="mt-2 text-sm text-gray-500">
-                  Products will appear here after the administrator approves
-                  and publishes them.
+                  Your products will appear here after administrator approval.
                 </p>
               </div>
             ) : (
@@ -198,7 +196,6 @@ export default function SellerProductsPage() {
                                 className="h-12 w-12 rounded-lg border border-gray-100 object-cover"
                               />
                             )}
-
                             <div>
                               <p className="font-medium text-gray-900">
                                 {product.name}
@@ -212,9 +209,7 @@ export default function SellerProductsPage() {
 
                         <td className="px-6 py-5">
                           <StatusBadge
-                            status={
-                              product.active ? "Published" : "Unpublished"
-                            }
+                            status={product.active ? "Published" : "Unpublished"}
                           />
                         </td>
 
@@ -240,21 +235,19 @@ export default function SellerProductsPage() {
 
             <div className="border-t border-gray-100 bg-gray-50 px-5 py-4">
               <p className="text-xs leading-5 text-gray-500">
-                Live product availability and publication status are managed
-                by the administrator. You can view these statuses but cannot
-                change them here.
+                Publication status and live product availability are managed
+                by the administrator.
               </p>
             </div>
           </section>
 
-          {/* Seller submissions */}
           <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
             <div className="border-b border-gray-100 p-5 sm:p-6">
               <h2 className="text-lg font-semibold text-gray-900">
                 Submitted Products
               </h2>
               <p className="mt-1 text-sm text-gray-500">
-                Track your submitted products and their review progress.
+                Track your submissions, administrator feedback and approved prices.
               </p>
             </div>
 
@@ -275,21 +268,21 @@ export default function SellerProductsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left">
+                <table className="w-full min-w-[950px] text-left">
                   <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
                     <tr>
                       <th className="px-6 py-4">Product</th>
                       <th className="px-6 py-4">Your Price</th>
-                      <th className="px-6 py-4">Proposed Stock</th>
-                      <th className="px-6 py-4">Approval</th>
-                      <th className="px-6 py-4">Proposed Availability</th>
-                      <th className="px-6 py-4">Action</th>
+                      <th className="px-6 py-4">Approved Price</th>
+                      <th className="px-6 py-4">Stock</th>
+                      <th className="px-6 py-4">Review Status</th>
+                      <th className="px-6 py-4">Availability</th>
                     </tr>
                   </thead>
 
                   <tbody className="divide-y divide-gray-100">
                     {products.map((product) => (
-                      <tr key={product.id} className="hover:bg-gray-50">
+                      <tr key={product.id} className="align-top hover:bg-gray-50">
                         <td className="px-6 py-5">
                           <div className="flex items-center gap-3">
                             {product.image && (
@@ -299,7 +292,6 @@ export default function SellerProductsPage() {
                                 className="h-12 w-12 rounded-lg border border-gray-100 object-cover"
                               />
                             )}
-
                             <div>
                               <p className="font-medium text-gray-900">
                                 {product.name}
@@ -315,7 +307,25 @@ export default function SellerProductsPage() {
                         </td>
 
                         <td className="px-6 py-5 text-sm text-gray-700">
-                          ₹{Number(product.seller_price).toLocaleString("en-IN")}
+                          {formatMoney(product.seller_price)}
+                        </td>
+
+                        <td className="px-6 py-5 text-sm text-gray-700">
+                          {product.approved_price !== null ? (
+                            <div>
+                              <p className="font-medium text-gray-900">
+                                {formatMoney(product.approved_price)}
+                              </p>
+                              {product.approved_discount_price !== null &&
+                                product.approved_discount_price > 0 && (
+                                  <p className="mt-1 text-xs text-green-700">
+                                    Discount: {formatMoney(product.approved_discount_price)}
+                                  </p>
+                                )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">Not approved</span>
+                          )}
                         </td>
 
                         <td className="px-6 py-5 text-sm text-gray-700">
@@ -340,19 +350,6 @@ export default function SellerProductsPage() {
                             }
                           />
                         </td>
-
-                        <td className="px-6 py-5">
-                          {product.review_status === "changes_requested" ? (
-                            <Link
-                              href={`/seller/products/${product.id}/edit`}
-                              className="text-sm font-medium text-[#b18437] hover:underline"
-                            >
-                              Edit →
-                            </Link>
-                          ) : (
-                            <span className="text-xs text-gray-400">—</span>
-                          )}
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -360,6 +357,40 @@ export default function SellerProductsPage() {
               </div>
             )}
           </section>
+
+          {products.some((product) => product.review_feedback) && (
+            <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Administrator Feedback
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Review the feedback associated with your product submissions.
+              </p>
+
+              <div className="mt-5 space-y-4">
+                {products
+                  .filter((product) => product.review_feedback)
+                  .map((product) => (
+                    <div
+                      key={product.id}
+                      className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-amber-950">
+                          {product.name}
+                        </p>
+                        <StatusBadge
+                          status={reviewLabels[product.review_status]}
+                        />
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-amber-900">
+                        {product.review_feedback}
+                      </p>
+                    </div>
+                  ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 
@@ -368,10 +399,11 @@ export default function SellerProductsPage() {
           Product approval reminder
         </h3>
         <p className="mt-2 text-sm leading-6 text-amber-800">
-          Products submitted for review will not appear in the public
-          storefront until the administrator approves and publishes them.
-          Your proposed price and availability are not automatically the
-          final customer-facing values.
+          Submitted products are not visible in the public storefront until
+          approved. Your proposed price is not automatically the final
+          customer-facing price. If changes are requested, use the feedback
+          above to understand what needs correction before contacting the
+          administrator for the next step.
         </p>
       </div>
     </SellerShell>

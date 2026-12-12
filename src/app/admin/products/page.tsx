@@ -1,5 +1,6 @@
 ﻿
 import ProductList from "@/components/admin/product-list";
+import SellerSubmissions from "@/components/admin/seller-submissions";
 
 export default function AdminProductsPage() {
   return (
@@ -15,11 +16,13 @@ export default function AdminProductsPage() {
           </h1>
 
           <p className="mt-4 text-base text-black/50">
-            View and manage products listed in your marketplace.
+            View marketplace products and manage seller submissions.
           </p>
         </div>
 
         <ProductList />
+
+        <SellerSubmissions />
       </div>
     </main>
   );
