@@ -4,6 +4,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const ALLOWED_STATUSES = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+] as const;
+
+type OrderStatus = (typeof ALLOWED_STATUSES)[number];
+
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
 
@@ -44,7 +55,10 @@ export async function GET(request: NextRequest) {
           total_paise,
           payment_status,
           order_status,
-          created_at
+          created_at,
+          shipped_at,
+          delivered_at,
+          cancelled_at
         `,
         { count: "exact" }
       )
@@ -131,6 +145,109 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       { success: false, message: "Unable to load orders." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = await requireAdmin();
+
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { success: false, message: auth.message },
+      { status: auth.status }
+    );
+  }
+
+  try {
+    const body = await request.json();
+
+    const orderId = Number(body.orderId);
+    const status = body.status;
+
+    if (
+      !Number.isSafeInteger(orderId) ||
+      orderId <= 0 ||
+      typeof status !== "string" ||
+      !ALLOWED_STATUSES.includes(status as OrderStatus)
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Invalid order or status." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = createAdminClient();
+
+    const now = new Date().toISOString();
+
+    const updateData: {
+      order_status: OrderStatus;
+      updated_at: string;
+      shipped_at?: string;
+      delivered_at?: string;
+      cancelled_at?: string;
+    } = {
+      order_status: status as OrderStatus,
+      updated_at: now,
+    };
+
+    if (status === "shipped") {
+      updateData.shipped_at = now;
+    }
+
+    if (status === "delivered") {
+      updateData.delivered_at = now;
+    }
+
+    if (status === "cancelled") {
+      updateData.cancelled_at = now;
+    }
+
+    const { data: updatedOrder, error } = await supabase
+      .from("orders")
+      .update(updateData)
+      .eq("id", orderId)
+      .select(
+        `
+          id,
+          order_number,
+          order_status,
+          shipped_at,
+          delivered_at,
+          cancelled_at,
+          updated_at
+        `
+      )
+      .maybeSingle();
+
+    if (error) {
+      console.error("Admin order status update failed:", error);
+
+      return NextResponse.json(
+        { success: false, message: "Unable to update order status." },
+        { status: 500 }
+      );
+    }
+
+    if (!updatedOrder) {
+      return NextResponse.json(
+        { success: false, message: "Order not found." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Order status updated successfully.",
+      order: updatedOrder,
+    });
+  } catch (error) {
+    console.error("Admin order status update error:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Unable to update order status." },
       { status: 500 }
     );
   }
