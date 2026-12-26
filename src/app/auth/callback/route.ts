@@ -45,11 +45,16 @@ export async function GET(request: NextRequest) {
     requestUrl.hostname === "localhost" ||
     requestUrl.hostname === "127.0.0.1";
 
-  const allowedOrigin =
-    requestOrigin === configuredOrigin ||
-    (process.env.NODE_ENV !== "production" &&
-      isLocalhost &&
-      requestUrl.protocol === "http:");
+  const allowedLocalOrigins = new Set([
+  "http://localhost:8787",
+  "http://127.0.0.1:8787",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+const allowedOrigin =
+  requestOrigin === configuredOrigin ||
+  allowedLocalOrigins.has(requestOrigin);
 
   const redirectOrigin = allowedOrigin
     ? requestOrigin
@@ -76,10 +81,14 @@ export async function GET(request: NextRequest) {
   const next = requestUrl.searchParams.get("next");
 
   // Never allow arbitrary external redirect destinations.
-  const destination =
-    next === "/seller/set-password"
-      ? next
-      : "/seller/set-password";
+  const allowedDestinations = [
+  "/seller/set-password",
+  "/seller/reset-password",
+];
+
+const destination = allowedDestinations.includes(next ?? "")
+  ? next!
+  : "/seller/set-password";
 
   const supabase = await createClient();
 

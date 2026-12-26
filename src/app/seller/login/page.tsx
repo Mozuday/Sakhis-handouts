@@ -33,10 +33,12 @@ export default function SellerLoginPage() {
     }
 
     if (params.get("password") === "updated") {
-      setNotice(
-        "Your password has been created. You can sign in once your seller account is activated."
-      );
-    }
+  setNotice(
+    "Your password has been created. You can sign in once your seller account is activated."
+  );
+} else if (params.get("password") === "reset") {
+  setNotice("Your password has been reset. You can now sign in.");
+}
   }, []);
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
@@ -94,8 +96,8 @@ export default function SellerLoginPage() {
     try {
       const supabase = createClient();
 
-      const redirectTo =
-        `${window.location.origin}/auth/callback?next=%2Fseller%2Fset-password`;
+     const redirectTo =
+        `${window.location.origin}/auth/callback?next=%2Fseller%2Freset-password`;
 
       const { error: resetError } =
         await supabase.auth.resetPasswordForEmail(normalizedEmail, {
